@@ -8,28 +8,13 @@ jobs:
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
-          java-version: "17"
+          java-version: "21"
       - uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: "8.11.1"
       - run: unzip -q GalleryRar.zip
       - run: sed -i 's/8\.5\.2/8.10.1/' GalleryRar/build.gradle
       - run: sed -i 's/compileSdk 34/compileSdk 36/' GalleryRar/app/build.gradle
-      - name: Deteksi paket library
-        run: |
-          set +e
-          gradle -p GalleryRar :app:checkDebugAarMetadata --no-daemon -q
-          F=$(find ~/.gradle -path '*sorrowblue*' -name '*.aar' | head -1)
-          echo "File library: $F"
-          unzip -p "$F" classes.jar > /tmp/lib.jar
-          unzip -Z1 /tmp/lib.jar | grep -E 'SevenZipException|/IInStream|/SevenZip.class' | head -10
-          PKG=$(unzip -Z1 /tmp/lib.jar | grep 'SevenZipException.class' | head -1 | sed 's#/SevenZipException.class##; s#/#.#g')
-          echo "Paket terdeteksi: $PKG"
-          if [ -n "$PKG" ] && [ "$PKG" != "net.sf.sevenzipjbinding" ]; then
-            grep -rl 'net.sf.sevenzipjbinding' GalleryRar/app/src | xargs sed -i "s/net\.sf\.sevenzipjbinding/$PKG/g"
-            echo "Import diganti ke $PKG"
-          fi
-          exit 0
       - run: gradle -p GalleryRar assembleDebug --no-daemon
       - uses: actions/upload-artifact@v4
         with:
